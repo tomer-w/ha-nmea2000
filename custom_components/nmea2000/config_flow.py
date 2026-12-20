@@ -12,6 +12,7 @@ from .const import (
     CONF_CAN_INTERFACE,
     CONF_DEVICE_TYPE,
     CONF_EXPERIMENTAL,
+    CONF_OWN_SHIP_TRACKERS,
     CONF_MANUFACTURER_CODES_EXCLUDE,
     CONF_MANUFACTURER_CODES_INCLUDE,
     DOMAIN,
@@ -70,6 +71,7 @@ def get_manufacturer_selector(name: str) -> SelectSelector:
     )
 
 _COMMON_OPTIONS = {
+    vol.Optional(CONF_OWN_SHIP_TRACKERS, default=False): bool,
     vol.Optional(CONF_PGN_INCLUDE): str,
     vol.Optional(CONF_PGN_EXCLUDE): str,
     vol.Optional(CONF_MS_BETWEEN_UPDATES, default=5000): int,

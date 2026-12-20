@@ -40,6 +40,7 @@
           "exclude_AIS": "Exclude all AIS PGNs (those keep generating new targets)",
           "ms_between_updates": "Number of milliseconds between updates (0=Update always)",
           "experimental": "Experimental features",
+          "own_ship_trackers": "Enable own-ship position trackers (one per source and position PGN)",
           "manufacturer_codes_include": "Manufacturers to include",
           "manufacturer_codes_exclude": "Manufacturers to exclude"
         }
@@ -71,6 +72,7 @@
           "exclude_AIS": "Exclude all AIS PGNs (those keep generating new targets)",
           "ms_between_updates": "Number of milliseconds between updates (0=Update always)",
           "experimental": "Experimental features",
+          "own_ship_trackers": "Enable own-ship position trackers (one per source and position PGN)",
           "manufacturer_codes_include": "Manufacturers to include",
           "manufacturer_codes_exclude": "Manufacturers to exclude"
         }
