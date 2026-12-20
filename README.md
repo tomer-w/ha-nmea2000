@@ -91,6 +91,8 @@ PGN/manufacturer filters are unchanged. PGNs 129025 (Position, Rapid Update) and
 129029 (GNSS Position Data) each create an independent tracker per source ISO
 NAME and PGN. A verified ISO NAME is required; CAN source-address changes do not
 change tracker identity. No source identity is hardcoded.
+Each tracker belongs to the same PGN device as that message's field sensors,
+with the same gateway parent; it does not create a separate receiver device.
 
 There is no cross-PGN aggregation: 129026 SOG/COG and AIS messages never create
 or enrich these trackers. Speed, course and metre accuracy are not provided;

@@ -405,12 +405,24 @@ class Hub:
         key = (iso_name.name, message.PGN)
         tracker = self.trackers.get(key)
         if tracker is None:
-            tracker = NMEA2000Tracker(self.entry.entry_id, iso_name, message.PGN)
+            tracker = NMEA2000Tracker(
+                self.entry.entry_id, iso_name, message.PGN,
+                self._message_device_name(message), self.device_name,
+            )
             self.trackers[key] = tracker
             self.async_add_trackers([tracker])
         # Discovery is asynchronous; the next received sample supplies position.
         if tracker.ready:
             tracker.receive(message)
+
+    @staticmethod
+    def _message_device_name(message: NMEA2000Message) -> str:
+        """Preserve the existing PGN field-sensor device identity."""
+        return (
+            f"{message.description} ({message.source_iso_name.manufacturer_code} - {message.source_iso_name.device_function} - {message.source_iso_name.unique_number}) (PK: {message.hash})"
+            if message.source_iso_name is not None
+            else f"{message.description} (PK: {message.hash})"
+        )
 
     def _update_or_create_sensor(
         self,
@@ -509,11 +521,7 @@ class Hub:
 
         sensor_name_prefix = f"{self.name}_{message.PGN}_{message.id}_{message.hash}_"
 
-        device_name = (
-            f"{message.description} ({message.source_iso_name.manufacturer_code} - {message.source_iso_name.device_function} - {message.source_iso_name.unique_number}) (PK: {message.hash})"
-            if message.source_iso_name is not None
-            else f"{message.description} (PK: {message.hash})"
-        )
+        device_name = self._message_device_name(message)
 
         # Process individual fields in the message
         for field in message.fields:

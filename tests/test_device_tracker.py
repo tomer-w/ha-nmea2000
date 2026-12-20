@@ -1,6 +1,7 @@
 """Independent position streams and HA freshness behavior."""
 
 from datetime import timedelta
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -15,6 +16,7 @@ from pytest_homeassistant_custom_component.common import (
 from custom_components.nmea2000.const import DOMAIN
 from custom_components.nmea2000.device_tracker import NMEA2000Tracker
 from custom_components.nmea2000.hub import Hub
+from custom_components.nmea2000.NMEA2000Sensor import NMEA2000Sensor
 
 
 def position(pgn=129025, latitude=1.0, longitude=2.0):
@@ -25,20 +27,20 @@ def position(pgn=129025, latitude=1.0, longitude=2.0):
             NMEA2000Field("longitude", value=longitude, unit_of_measurement="deg"),
         ],
     )
-    message.source_iso_name = MagicMock(
+    message.source_iso_name = SimpleNamespace(
         name=13902754986686620056,
         manufacturer_code="Garmin",
         device_function="Display",
         unique_number=2040216,
     )
-    # Mock's name argument is not an ISO NAME attribute.
-    message.source_iso_name.name = 13902754986686620056
     message.source = 12
     return message
 
 
 def tracker(hass, pgn=129025):
-    entity = NMEA2000Tracker("entry", position().source_iso_name, pgn)
+    entity = NMEA2000Tracker(
+        "entry", position().source_iso_name, pgn, "Position device", "Gateway",
+    )
     entity.hass = hass
     entity.entity_id = f"device_tracker.position_{pgn}"
     entity.ready = True
@@ -148,6 +150,12 @@ async def test_discovery_is_source_plus_pgn_and_disconnect_invalidates(gateway, 
     message = position()
     hub._receive_tracker(message)
     first = next(iter(hub.trackers.values()))
+    sensor = NMEA2000Sensor(
+        sensor_id="latitude", friendly_name="Latitude", initial_state=1,
+        device_name=hub._message_device_name(message), via_device=hub.device_name,
+        manufacturer=str(message.source_iso_name),
+    )
+    assert first.device_info == sensor.device_info
     first.hass = hass
     first.entity_id = "device_tracker.first"
     first.ready = True

@@ -35,7 +35,10 @@ class NMEA2000Tracker(TrackerEntity):
     _attr_should_poll = False
     _attr_available = False
 
-    def __init__(self, entry_id: str, iso_name: IsoName, pgn: int) -> None:
+    def __init__(
+        self, entry_id: str, iso_name: IsoName, pgn: int,
+        device_name: str, via_device: str,
+    ) -> None:
         source_name = (
             f"{iso_name.manufacturer_code} {iso_name.device_function} "
             f"{iso_name.unique_number}"
@@ -43,9 +46,11 @@ class NMEA2000Tracker(TrackerEntity):
         self._attr_unique_id = f"{entry_id}_{iso_name.name}_{pgn}"
         self._attr_name = f"{source_name} PGN {pgn}"
         self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, f"{entry_id}_{iso_name.name}")},
-            name=source_name,
-            manufacturer=str(iso_name.manufacturer_code),
+            identifiers={(DOMAIN, device_name)},
+            name=device_name,
+            model=device_name,
+            manufacturer=str(iso_name),
+            via_device=(DOMAIN, via_device),
         )
         self._attr_extra_state_attributes = {
             "vessel_role": "own_ship",
