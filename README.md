@@ -82,3 +82,33 @@ This script will fetch the latest version of the integration directly from the r
 - This library leverages the [canboat](https://github.com/canboat/canboat) via [nmea2000](https://github.com/tomer-w/nmea2000) as the source for all PGN data.
 - Special thanks to Rob from [Smart Boat Innovations](https://github.com/SmartBoatInnovations/). His code was the initial inspiration for this project. Some the code here might still be based on his latest OSS version.
  - To all the incredible contributors to the [canboat](https://github.com/canboat/canboat) project — your relentless innovation keeps the lights on. Without your continuous hacking, we'd be adrift in the dark. Thank you!
+
+## Own-ship position trackers
+
+GPS `device_tracker` entities are discovered automatically when supported
+position PGNs arrive. No separate setting is needed; existing sensors and
+PGN/manufacturer filters are unchanged. PGNs 129025 (Position, Rapid Update) and
+129029 (GNSS Position Data) each create an independent tracker per source ISO
+NAME and PGN. A verified ISO NAME is required; CAN source-address changes do not
+change tracker identity. No source identity is hardcoded.
+Each tracker belongs to the same PGN device as that message's field sensors,
+with the same gateway parent; it does not create a separate receiver device.
+
+There is no cross-PGN aggregation: 129026 SOG/COG and AIS messages never create
+or enrich these trackers. Speed, course and metre accuracy are not provided;
+HDOP is not converted to metres. 129025 freshness means message receipt only:
+it cannot establish receiver fix quality/time or detect cached/replayed data.
+129029 uses its own valid GNSS method/integrity and advancing receiver date/time,
+exposed as UTC `last_fix_at`; this is not universal replay detection.
+
+Valid stationary samples report even when coordinates are unchanged. Invalid
+coordinates, explicit invalid 129029 fixes, gateway disconnect and 30 seconds
+without an accepted sample clear position/make the tracker unavailable. Timers
+never refresh cached positions. A reconnect alone does not restore position.
+The first discovery sample registers the entity; subsequent samples update it.
+
+Trackers expose `vessel_role: own_ship`, `position_pgn`, `source_iso_name` and
+`position_freshness`. Consumers such as Anchor Alarm should require explicit
+selection when several trackers qualify, including two PGNs from one device;
+never silently select or fail over. Entity IDs remain user-renamable. Consumers
+must handle unknown accuracy and absent speed without treating either as zero.

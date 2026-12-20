@@ -12,7 +12,7 @@ from .hub import Hub
 import logging
 import importlib.metadata
 import asyncio
-PLATFORMS: list[Platform] = [Platform.SENSOR]
+PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.DEVICE_TRACKER]
 _LOGGER = logging.getLogger(__name__)
 _NMEA2000_LOGGER = logging.getLogger("nmea2000")
 

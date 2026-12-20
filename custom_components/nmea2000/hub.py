@@ -38,6 +38,7 @@ from .config_flow import (
     parse_and_validate_comma_separated_integers,
 )
 from .NMEA2000Sensor import NMEA2000Sensor
+from .device_tracker import NMEA2000Tracker, POSITION_PGNS
 
 # Home Assistant imports
 from homeassistant.core import HomeAssistant, callback, Event
@@ -97,6 +98,9 @@ class Hub:
         self.state = "Initializing"
         self.async_add_entities = None
         self.sensors = {}
+        self.trackers: dict[tuple[int, int], NMEA2000Tracker] = {}
+        self.async_add_trackers: AddEntitiesCallback | None = None
+        self._tracker_sources: dict[int, int] = {}
 
         # Initialize message counting variables
         self.message_count_per_interval = 0
@@ -374,6 +378,51 @@ class Hub:
 
         _LOGGER.debug("Got new state: %s. sensor state will be: %s", state, self.state)
         self.state_sensor.set_state(self.state)
+        if state != State.CONNECTED:
+            for tracker in self.trackers.values():
+                tracker.invalidate()
+
+    def _receive_tracker(self, message: NMEA2000Message) -> None:
+        """Discover independent source/PGN streams without changing sensors."""
+        if (
+            self.async_add_trackers is None
+            or message.PGN not in POSITION_PGNS
+        ):
+            return
+        iso_name = message.source_iso_name
+        if iso_name is None or iso_name.name is None:
+            _LOGGER.debug("Skipping position tracker without ISO NAME: source %s", message.source)
+            return
+        old_name = self._tracker_sources.get(message.source)
+        if old_name is not None and old_name != iso_name.name:
+            for (name, _pgn), tracker in self.trackers.items():
+                if name == old_name:
+                    tracker.invalidate()
+        for address, name in list(self._tracker_sources.items()):
+            if name == iso_name.name and address != message.source:
+                del self._tracker_sources[address]
+        self._tracker_sources[message.source] = iso_name.name
+        key = (iso_name.name, message.PGN)
+        tracker = self.trackers.get(key)
+        if tracker is None:
+            tracker = NMEA2000Tracker(
+                self.entry.entry_id, iso_name, message.PGN,
+                self._message_device_name(message), self.device_name,
+            )
+            self.trackers[key] = tracker
+            self.async_add_trackers([tracker])
+        # Discovery is asynchronous; the next received sample supplies position.
+        if tracker.ready:
+            tracker.receive(message)
+
+    @staticmethod
+    def _message_device_name(message: NMEA2000Message) -> str:
+        """Preserve the existing PGN field-sensor device identity."""
+        return (
+            f"{message.description} ({message.source_iso_name.manufacturer_code} - {message.source_iso_name.device_function} - {message.source_iso_name.unique_number}) (PK: {message.hash})"
+            if message.source_iso_name is not None
+            else f"{message.description} (PK: {message.hash})"
+        )
 
     def _update_or_create_sensor(
         self,
@@ -432,6 +481,7 @@ class Hub:
             message: Received NMEA 2000 message
         """
         _LOGGER.debug("Processing message: %s", message)
+        self._receive_tracker(message)
 
         if self.async_add_entities is None:
             _LOGGER.debug(
@@ -471,11 +521,7 @@ class Hub:
 
         sensor_name_prefix = f"{self.name}_{message.PGN}_{message.id}_{message.hash}_"
 
-        device_name = (
-            f"{message.description} ({message.source_iso_name.manufacturer_code} - {message.source_iso_name.device_function} - {message.source_iso_name.unique_number}) (PK: {message.hash})"
-            if message.source_iso_name is not None
-            else f"{message.description} (PK: {message.hash})"
-        )
+        device_name = self._message_device_name(message)
 
         # Process individual fields in the message
         for field in message.fields:
@@ -568,5 +614,7 @@ class Hub:
         """
         _LOGGER.debug("NMEA2000 Hub %s closing", self.name)
         self.stop_event.set()
+        for tracker in self.trackers.values():
+            tracker.invalidate()
         await self.gateway.close()
         _LOGGER.info("NMEA2000 Hub %s closed", self.name)
