@@ -182,6 +182,7 @@ async def test_discovery_is_source_plus_pgn_and_disconnect_invalidates(gateway, 
 
 @patch("custom_components.nmea2000.hub.WaveShareNmea2000Gateway")
 async def test_existing_entries_do_not_discover_trackers(gateway, hass):
+    gateway.return_value.close = AsyncMock()
     entry = MockConfigEntry(
         domain=DOMAIN,
         data={"name": "Test", "gateway_type": "waveshare", "serial_port": "/dev/ttyUSB0"},
@@ -190,3 +191,5 @@ async def test_existing_entries_do_not_discover_trackers(gateway, hass):
     hub.async_add_trackers = MagicMock()
     hub._receive_tracker(position())
     hub.async_add_trackers.assert_not_called()
+    await hub.stop(None)
+    gateway.return_value.close.assert_awaited_once()
