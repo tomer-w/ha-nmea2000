@@ -12,10 +12,7 @@ from pytest_homeassistant_custom_component.common import (
     async_fire_time_changed,
 )
 
-from custom_components.nmea2000.const import (
-    CONF_OWN_SHIP_TRACKERS,
-    DOMAIN,
-)
+from custom_components.nmea2000.const import DOMAIN
 from custom_components.nmea2000.device_tracker import NMEA2000Tracker
 from custom_components.nmea2000.hub import Hub
 
@@ -144,7 +141,7 @@ async def test_discovery_is_source_plus_pgn_and_disconnect_invalidates(gateway, 
     entry = MockConfigEntry(
         domain=DOMAIN,
         data={"name": "Test", "gateway_type": "waveshare",
-              "serial_port": "/dev/ttyUSB0", CONF_OWN_SHIP_TRACKERS: True},
+              "serial_port": "/dev/ttyUSB0"},
     )
     hub = Hub(hass, entry)
     hub.async_add_trackers = MagicMock()
@@ -181,7 +178,8 @@ async def test_discovery_is_source_plus_pgn_and_disconnect_invalidates(gateway, 
 
 
 @patch("custom_components.nmea2000.hub.WaveShareNmea2000Gateway")
-async def test_existing_entries_do_not_discover_trackers(gateway, hass):
+@pytest.mark.parametrize("pgn", [129025, 129029])
+async def test_existing_entries_automatically_discover_trackers(gateway, hass, pgn):
     gateway.return_value.close = AsyncMock()
     entry = MockConfigEntry(
         domain=DOMAIN,
@@ -189,7 +187,8 @@ async def test_existing_entries_do_not_discover_trackers(gateway, hass):
     )
     hub = Hub(hass, entry)
     hub.async_add_trackers = MagicMock()
-    hub._receive_tracker(position())
-    hub.async_add_trackers.assert_not_called()
+    hub._receive_tracker(position(pgn))
+    hub.async_add_trackers.assert_called_once()
+    assert len(hub.trackers) == 1
     await hub.stop(None)
     gateway.return_value.close.assert_awaited_once()

@@ -85,9 +85,9 @@ This script will fetch the latest version of the integration directly from the r
 
 ## Own-ship position trackers
 
-Enable **own-ship position trackers** in the gateway options to discover GPS
-`device_tracker` entities. This is off by default and does not change existing
-sensors or PGN/manufacturer filters. PGNs 129025 (Position, Rapid Update) and
+GPS `device_tracker` entities are discovered automatically when supported
+position PGNs arrive. No separate setting is needed; existing sensors and
+PGN/manufacturer filters are unchanged. PGNs 129025 (Position, Rapid Update) and
 129029 (GNSS Position Data) each create an independent tracker per source ISO
 NAME and PGN. A verified ISO NAME is required; CAN source-address changes do not
 change tracker identity. No source identity is hardcoded.

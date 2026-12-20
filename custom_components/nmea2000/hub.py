@@ -22,7 +22,6 @@ from .const import (
     CONF_DEVICE_TYPE,
     CONF_EXCLUDE_AIS,
     CONF_EXPERIMENTAL,
-    CONF_OWN_SHIP_TRACKERS,
     CONF_MANUFACTURER_CODES_EXCLUDE,
     CONF_MANUFACTURER_CODES_INCLUDE,
     CONF_MODE,
@@ -386,8 +385,7 @@ class Hub:
     def _receive_tracker(self, message: NMEA2000Message) -> None:
         """Discover independent source/PGN streams without changing sensors."""
         if (
-            not self.entry.data.get(CONF_OWN_SHIP_TRACKERS, False)
-            or self.async_add_trackers is None
+            self.async_add_trackers is None
             or message.PGN not in POSITION_PGNS
         ):
             return
