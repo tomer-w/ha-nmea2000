@@ -118,6 +118,10 @@ class NMEA2000Tracker(TrackerEntity):
         if self._pgn == 129029:
             method = fields.get("method")
             integrity = fields.get("integrity")
+            # PGN 129029 methods: 1 GNSS fix, 2 DGNSS fix, 3 Precise GNSS,
+            # 4 RTK Fixed Integer, 5 RTK float. Exclude no GNSS, estimated
+            # (dead reckoning), manual input, simulation and unknown methods.
+            # Integrity: 0 No integrity checking, 1 Safe.
             if (
                 method is None
                 or method.raw_value not in (1, 2, 3, 4, 5)
