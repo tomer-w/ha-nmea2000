@@ -13,6 +13,7 @@
   },
   "config": {
     "error": {
+      "ais_retention_invalid": "AIS expiry must be at least the unavailable timeout.",
       "name_exists": "This device name is already in use, please choose a different one.",
       "pgn_not_valid": "PGN list is invalid. Should be comma separated list of numbers.",
       "include_exclude_only_one": "One one of [Include PGN, Exclude PGN] can be specified."
@@ -37,7 +38,13 @@
           "can_bitrate": "CAN bitrate (bps)",
           "pgn_include": "PGNs to include (comma-separated list)",
           "pgn_exclude": "PGNs to exclude (comma-separated list)",
-          "exclude_AIS": "Exclude all AIS PGNs (those keep generating new targets)",
+          "exclude_AIS": "Exclude AIS field sensors (does not disable AIS trackers)",
+          "ais_trackers": "Create AIS target trackers",
+          "ais_unavailable_minutes": "AIS unavailable timeout (minutes)",
+          "ais_expiry_minutes": "AIS entity and device expiry (minutes)",
+          "ais_max_targets": "Maximum retained AIS targets",
+          "ais_update_seconds": "AIS state update interval (seconds)",
+          "ais_movement_metres": "AIS early-update movement threshold (metres)",
           "ms_between_updates": "Number of milliseconds between updates (0=Update always)",
           "experimental": "Experimental features",
           "manufacturer_codes_include": "Manufacturers to include",
@@ -51,6 +58,7 @@
   },
   "options": {
     "error": {
+      "ais_retention_invalid": "AIS expiry must be at least the unavailable timeout.",
       "name_exists": "This device name is already in use, please choose a different one.",
       "pgn_not_valid": "PGN list is invalid. Should be comma separated list of numbers.",
       "include_exclude_only_one": "One one of [Include PGN, Exclude PGN] can be specified."
@@ -68,7 +76,13 @@
           "can_bitrate": "CAN bitrate (bps)",
           "pgn_include": "PGNs to include (comma-separated list)",
           "pgn_exclude": "PGNs to exclude (comma-separated list)",
-          "exclude_AIS": "Exclude all AIS PGNs (those keep generating new targets)",
+          "exclude_AIS": "Exclude AIS field sensors (does not disable AIS trackers)",
+          "ais_trackers": "Create AIS target trackers",
+          "ais_unavailable_minutes": "AIS unavailable timeout (minutes)",
+          "ais_expiry_minutes": "AIS entity and device expiry (minutes)",
+          "ais_max_targets": "Maximum retained AIS targets",
+          "ais_update_seconds": "AIS state update interval (seconds)",
+          "ais_movement_metres": "AIS early-update movement threshold (metres)",
           "ms_between_updates": "Number of milliseconds between updates (0=Update always)",
           "experimental": "Experimental features",
           "manufacturer_codes_include": "Manufacturers to include",

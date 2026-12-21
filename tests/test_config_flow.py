@@ -111,6 +111,28 @@ async def test_can_schema_defaults():
     assert result[CONF_CAN_BITRATE] == 250000
 
 
+@pytest.mark.parametrize("options_flow", [False, True])
+async def test_ais_expiry_cannot_precede_unavailability(hass, options_flow):
+    """Enforce retention ordering in both setup and reconfiguration."""
+    data = {"ais_trackers": True, "ais_unavailable_minutes": 11, "ais_expiry_minutes": 10}
+    if options_flow:
+        entry = MockConfigEntry(
+            domain=DOMAIN, version=2,
+            data={"name": "AIS", CONF_GATEWAY_TYPE: "waveshare"},
+        )
+        entry.add_to_hass(hass)
+        result = await hass.config_entries.options.async_init(entry.entry_id)
+        result = await hass.config_entries.options.async_configure(result["flow_id"], data)
+    else:
+        result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"name": "AIS", CONF_GATEWAY_TYPE: "waveshare"},
+        )
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], data)
+    assert result["type"] == FlowResultType.FORM
+    assert result["errors"] == {"ais_expiry_minutes": "ais_retention_invalid"}
+
+
 # --- _resolve_gateway_type tests ---
 
 async def test_resolve_new_config():

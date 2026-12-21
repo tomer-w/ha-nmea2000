@@ -30,6 +30,8 @@ from .const import (
 )
 
 from nmea2000 import ManufacturerCodes
+from .ais import AIS_OPTIONS, validate_ais_options
+from .const import CONF_AIS_EXPIRY
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -70,6 +72,7 @@ def get_manufacturer_selector(name: str) -> SelectSelector:
     )
 
 _COMMON_OPTIONS = {
+    **AIS_OPTIONS,
     vol.Optional(CONF_PGN_INCLUDE): str,
     vol.Optional(CONF_PGN_EXCLUDE): str,
     vol.Optional(CONF_MS_BETWEEN_UPDATES, default=5000): int,
@@ -192,6 +195,10 @@ class NMEA2000ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         errors = {}
         if user_input is not None:
+            try:
+                validate_ais_options(user_input)
+            except vol.Invalid:
+                errors[CONF_AIS_EXPIRY] = "ais_retention_invalid"
             if CONF_PGN_INCLUDE in user_input:
                 try:
                     parse_and_validate_comma_separated_integers(user_input[CONF_PGN_INCLUDE])
@@ -241,6 +248,10 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
 
         errors = {}
         if user_input is not None:
+            try:
+                validate_ais_options(user_input)
+            except vol.Invalid:
+                errors[CONF_AIS_EXPIRY] = "ais_retention_invalid"
             _LOGGER.debug("Processing user input")
 
             _LOGGER.debug("Received user_input: %s", user_input)

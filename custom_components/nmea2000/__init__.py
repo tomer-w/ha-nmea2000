@@ -6,6 +6,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.const import Platform
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.start import async_at_start
+from homeassistant.helpers.storage import Store
 from .const import DOMAIN, CONF_MODE, CONF_MODE_USB, CONF_MODE_TCP, CONF_MODE_CAN, CONF_DEVICE_TYPE
 from .config_flow import CONF_GATEWAY_TYPE, GatewayType
 from .hub import Hub
@@ -97,6 +98,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     _LOGGER.debug("Unloading NMEA2000 integration entry: %s", entry.as_dict())
+    if entry.runtime_data is not None and entry.runtime_data.ais is not None:
+        await entry.runtime_data.ais.async_close()
     await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
     hub = entry.runtime_data
@@ -104,6 +107,11 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await hub.stop(None)
 
     return True
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Remove only this entry's AIS retention clocks."""
+    await Store(hass, 1, f"{DOMAIN}_ais_{entry.entry_id}").async_remove()
 
 
 async def async_remove_config_entry_device(
