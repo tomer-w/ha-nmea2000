@@ -31,6 +31,7 @@ from .const import (
     CONF_IP,
     CONF_PORT,
     CONF_MS_BETWEEN_UPDATES,
+    CONF_AIS_TRACKERS,
 )
 from .config_flow import (
     GatewayType,
@@ -39,6 +40,7 @@ from .config_flow import (
 )
 from .NMEA2000Sensor import NMEA2000Sensor
 from .device_tracker import NMEA2000Tracker, POSITION_PGNS
+from .ais import AISManager, AIS_PGNS
 
 # Home Assistant imports
 from homeassistant.core import HomeAssistant, callback, Event
@@ -101,6 +103,7 @@ class Hub:
         self.trackers: dict[tuple[int, int], NMEA2000Tracker] = {}
         self.async_add_trackers: AddEntitiesCallback | None = None
         self._tracker_sources: dict[int, int] = {}
+        self.ais = AISManager(hass, entry) if entry.data.get(CONF_AIS_TRACKERS, False) else None
 
         # Initialize message counting variables
         self.message_count_per_interval = 0
@@ -122,6 +125,7 @@ class Hub:
         pgn_exclude = parse_and_validate_comma_separated_integers(
             entry.data.get(CONF_PGN_EXCLUDE, "")
         )
+        explicit_exclude = set(pgn_exclude)
 
         dump_to_file = None
         dump_pgns = []
@@ -190,6 +194,14 @@ class Hub:
         # remove duplicates
         pgn_include = list(set(pgn_include))
         pgn_exclude = list(set(pgn_exclude))
+        self._ais_sensor_excluded = set(pgn_exclude) & AIS_PGNS
+        if self.ais is not None:
+            # Decode tracker traffic, but keep the original sensor policy.
+            # Explicit PGN and manufacturer filters still apply to both.
+            pgn_exclude = [
+                pgn for pgn in pgn_exclude
+                if pgn not in AIS_PGNS or pgn in explicit_exclude
+            ]
         include_manufacturer_code = entry.data.get(CONF_MANUFACTURER_CODES_INCLUDE, [])
         exclude_manufacturer_code = entry.data.get(CONF_MANUFACTURER_CODES_EXCLUDE, [])
 
@@ -381,6 +393,8 @@ class Hub:
         if state != State.CONNECTED:
             for tracker in self.trackers.values():
                 tracker.invalidate()
+            if self.ais is not None:
+                self.ais.disconnect()
 
     def _receive_tracker(self, message: NMEA2000Message) -> None:
         """Discover independent source/PGN streams without changing sensors."""
@@ -481,7 +495,13 @@ class Hub:
             message: Received NMEA 2000 message
         """
         _LOGGER.debug("Processing message: %s", message)
+        if self.stop_event.is_set():
+            return
         self._receive_tracker(message)
+        if self.ais is not None:
+            self.ais.receive(message)
+        if message.PGN in self._ais_sensor_excluded:
+            return
 
         if self.async_add_entities is None:
             _LOGGER.debug(
@@ -616,5 +636,7 @@ class Hub:
         self.stop_event.set()
         for tracker in self.trackers.values():
             tracker.invalidate()
+        if self.ais is not None:
+            await self.ais.async_close()
         await self.gateway.close()
         _LOGGER.info("NMEA2000 Hub %s closed", self.name)

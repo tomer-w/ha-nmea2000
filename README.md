@@ -112,3 +112,69 @@ Trackers expose `vessel_role: own_ship`, `position_pgn`, `source_iso_name` and
 selection when several trackers qualify, including two PGNs from one device;
 never silently select or fail over. Entity IDs remain user-renamable. Consumers
 must handle unknown accuracy and absent speed without treating either as zero.
+
+## AIS target trackers
+
+Enable **Create AIS target trackers** in the gateway's configuration to expose
+nearby AIS vessels as GPS `device_tracker` entities. This is off by default and
+independent of **Exclude AIS field sensors**, which remains enabled by default:
+tracking vessels does not require creating a field sensor for every AIS message.
+Explicit PGN include/exclude and manufacturer filters still apply. As before,
+an explicit PGN include list takes precedence over the AIS sensor exclusion.
+
+Position reports 129038 (Class A), 129039 (Class B) and 129040 (extended Class B)
+create one target per MMSI **within this gateway config entry**. Static reports
+129794, 129809 and 129810 enrich the same MMSI with vessel metadata; they never
+create a tracker or refresh its position. Received channel A/B reports only are
+accepted; own-transmitter/own-information reports are ignored. These targets
+have `vessel_role: ais_target`, never `own_ship`, and are separate from own-ship
+trackers and their PGN sensor devices. Two configured gateways remain separate,
+even if they receive the same vessel.
+
+| Attribute | Meaning |
+| --- | --- |
+| `mmsi` | Nine-digit string; the target's identity, scoped to this config entry. |
+| `vessel_name`, `callsign`, `ship_type`, `ship_type_code` | Known static metadata; unknown fields are omitted. Entity/device names initially use `AIS <MMSI>` and can be renamed in HA. |
+| `ais_class`, `position_pgn` | `A`/`B` and the PGN of the last accepted position report. |
+| `navigation_status`, `navigation_status_code` | Class A navigation status label and code, when known. |
+| `speed`, `course`, `heading` | SOG in **m/s**, COG and true heading in **degrees**. Unknown fields are omitted, not zero; dynamic values come only from the latest accepted position report. |
+| `length`, `beam` | Known dimensions in **metres**. |
+| `last_seen` | UTC ISO timestamp of the last accepted valid position's **receipt**, not receiver fix time. Static updates and timers cannot advance it. AIS timestamps do not establish replay-safe freshness. |
+| `position_accuracy`, `gps_accuracy` | AIS `high`/`low` accuracy flag where known; `gps_accuracy` is `null`, not an invented measured radius. |
+
+Coordinates must be finite and in range. Invalid/unavailable position reports
+are ignored and do not renew `last_seen`. Stationary valid reports do renew it.
+State updates coalesce to the latest report; a delayed write uses that report's
+original `last_seen`, never the timer's time. Identical state is not rewritten.
+Speed and angles inherit the decoder's preferred-unit rounding before conversion
+to the units above.
+
+| Setting | Default | Allowed range / behavior |
+| --- | --- | --- |
+| AIS unavailable timeout | 10 minutes | 1–1440 minutes; clears coordinates and marks the tracker unavailable. |
+| AIS entity and device expiry | 60 minutes | 1–10080 minutes; must be at least the unavailable timeout. Removes the target entity and its device only if no other entities or integration entries use that device. |
+| Maximum retained AIS targets | 200 | 1–2000; first accepted MMSIs retain their slots, including unavailable/disabled targets, until expiry. New MMSIs are ignored at the cap, with a warning; live targets are not evicted. |
+| AIS state update interval | 10 seconds | 1–300 seconds; bounds stationary reporting latency while reports arrive. |
+| AIS early-update movement threshold | 10 metres | 1–1000 metres; movement greater than this from the last published position bypasses the update interval. Fast-moving targets can therefore report more often. |
+
+Cleanup and pending publications run on one timer per gateway, with up to one
+second of scheduling delay. Static-only metadata has a separate cache bounded
+to the same target count: least-recently-received metadata is evicted first,
+and entries expire after the configured expiry without another static report.
+No static-only entities/devices are created.
+
+Disconnect clears coordinates immediately; reconnect alone does not restore
+them. Unload stops the timer and saves retention clocks. Reload/restart restores
+only those clocks, **not coordinates or metadata**: a new valid report is
+required before a target becomes available. Clocks are checkpointed every
+30 seconds while changing; an unclean shutdown can shorten retention. Entries
+without a usable saved clock are expired conservatively. Expiry is reconciled
+when AIS tracking is enabled again after downtime; reducing the cap retains
+unexpired registered MMSIs in ascending MMSI order up to the new cap.
+
+Disabling an individual entity suppresses HA state publication, but its bounded
+bookkeeping and retention continue. Expiry removes even disabled AIS entities,
+including their customizations; a later position recreates the same unique ID
+with registry defaults. Other entities, devices and own-ship trackers are never
+removed by AIS expiry. Treat AIS as unauthenticated, receipt-based traffic, not
+proof that a vessel is present or that a position is current.

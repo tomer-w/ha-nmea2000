@@ -27,6 +27,8 @@ async def async_setup_entry(
 ) -> None:
     """Register tracker discovery before the gateway starts."""
     entry.runtime_data.async_add_trackers = async_add_entities
+    if entry.runtime_data.ais is not None:
+        await entry.runtime_data.ais.async_setup(async_add_entities)
 
 
 class NMEA2000Tracker(TrackerEntity):

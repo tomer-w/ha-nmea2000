@@ -19,3 +19,16 @@ CONF_MANUFACTURER_CODES_EXCLUDE = "manufacturer_codes_exclude"
 CONF_CAN_INTERFACE = "can_interface"
 CONF_CAN_CHANNEL = "can_channel"
 CONF_CAN_BITRATE = "can_bitrate"
+
+CONF_AIS_TRACKERS = "ais_trackers"
+CONF_AIS_UNAVAILABLE = "ais_unavailable_minutes"
+CONF_AIS_EXPIRY = "ais_expiry_minutes"
+CONF_AIS_MAX_TARGETS = "ais_max_targets"
+CONF_AIS_UPDATE_SECONDS = "ais_update_seconds"
+CONF_AIS_MOVEMENT_METRES = "ais_movement_metres"
+
+DEFAULT_AIS_UNAVAILABLE = 10
+DEFAULT_AIS_EXPIRY = 60
+DEFAULT_AIS_MAX_TARGETS = 200
+DEFAULT_AIS_UPDATE_SECONDS = 10
+DEFAULT_AIS_MOVEMENT_METRES = 10
