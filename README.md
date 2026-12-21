@@ -22,6 +22,24 @@ A Home Assistant integration that brings marine data to your smart home. Automat
 - **Low Resource Usage** - Optimized performance with minimal overhead
 - **Marine-focused** - Specially designed for boating enthusiasts
 
+## ⚓ Put your GPS to work with Smart Anchor Alarm
+
+Shameless plug: [Smart Anchor Alarm](https://github.com/tomer-w/anchor-alarm)
+turns your boat's GPS tracker into a Home Assistant anchor watch, with circular
+or wind-shaped safe zones, drag alerts, repeated critical notifications, and a
+ready-made **Anchor Watch** dashboard with a live map, track and heatmap.
+No Signal K server required.
+
+Use an own-ship `device_tracker` from ha-nmea2000 **v2026.12.1 or newer**.
+Smart Anchor Alarm requires Home Assistant **2026.12 or newer** and position
+reports at least every **10–20 seconds**. Select the intended tracker explicitly
+if several sources or PGNs are available. PGN 129029 exposes receiver time as
+`last_fix_at`; PGN 129025 is receipt-based only, with no receiver timestamp or
+cached/replayed-position detection.
+
+**Safety aid only:** keep a proper anchor watch and an independent backup alarm.
+Alerts depend on your GPS feed, Home Assistant and notification setup.
+
 ## 🔧 Installation
 
 ### Prerequisites
