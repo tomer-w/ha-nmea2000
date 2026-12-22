@@ -77,6 +77,31 @@ If you prefer not to use HACS due to bandwidth constraints, especially in marine
 
 This script will fetch the latest version of the integration directly from the repository and replace the existing files.
 
+### Maintainers: automatic nmea2000 dependency PRs
+
+The **Update nmea2000 dependency** GitHub Action checks published stable releases
+on PyPI daily at **04:00 UTC**, or on demand through **Actions > Update nmea2000
+dependency > Run workflow** once the workflow is on the default branch. It
+updates only the exact runtime pin in `custom_components/nmea2000/manifest.json`,
+preserving extras such as `[cansub]`, other requirements and the integration
+version. Prerelease, development, empty and fully yanked releases are excluded;
+an equal/older release is a no-op. API, JSON and unexpected-pin errors fail the run.
+
+Updates reuse the `update/nmea2000-dependency` branch and one open dependency PR.
+Normal **Validate** workflows run against the proposed manifest pin. Review and
+merge remain manual; this action does not release or bump the integration version.
+If you close an update PR without merging, a later check can propose it again.
+
+**Required setup:** install a GitHub App on this repository with **Contents:
+read/write** and **Pull requests: read/write**. Under **Settings > Secrets and
+variables > Actions**, set repository variable `CREATE_PR_APP_ID` and secret
+`CREATE_PR_APP_PRIVATE_KEY` (the App's PEM private key). The workflow requests
+only those permissions for this repository. It deliberately has no
+`GITHUB_TOKEN` fallback: App-originated PRs/pushes trigger validation, unlike
+updates made with the default workflow token. Missing credentials fail with an
+explicit setup error. Configure branch protection if passing checks must be
+enforced before a maintainer can merge.
+
 # Acknowledgements
 
 - This library leverages the [canboat](https://github.com/canboat/canboat) via [nmea2000](https://github.com/tomer-w/nmea2000) as the source for all PGN data.

@@ -28,6 +28,8 @@ jobs:
         with:
           python-version: "3.13"
       - name: Install dependencies
-        run: pip install -r requirements.txt -r requirements_test.txt
+        run: |
+          pip install -r requirements.txt -r requirements_test.txt
+          python -c "import json, subprocess, sys; requirements = json.load(open('custom_components/nmea2000/manifest.json'))['requirements']; subprocess.check_call([sys.executable, '-m', 'pip', 'install', *requirements])"
       - name: Run tests
         run: pytest tests/ -v
