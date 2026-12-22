@@ -33,7 +33,6 @@ from .const import (
     DEFAULT_AIS_UPDATE_SECONDS,
     DOMAIN,
 )
-from .device_registry import get_owned_device
 
 _LOGGER = logging.getLogger(__name__)
 AIS_POSITION_PGNS = {129038: (1, 2, 3), 129039: (18,), 129040: (19,)}
@@ -402,12 +401,13 @@ class AISManager:
             if entry is not None and entry.config_entry_id == self.entry.entry_id:
                 registry.async_remove(entity_id)
         devices = dr.async_get(self.hass)
-        device = get_owned_device(
-            devices, (DOMAIN, self.key(mmsi)), self.entry.entry_id
+        device = devices.async_get_device_by_identifier(
+            (DOMAIN, self.key(mmsi)), self.entry.entry_id
         )
         if (
             device is not None
             and device.identifiers == {(DOMAIN, self.key(mmsi))}
+            and device.config_entry_id == self.entry.entry_id
             and not er.async_entries_for_device(registry, device.id, include_disabled_entities=True)
         ):
             devices.async_remove_device(device.id)

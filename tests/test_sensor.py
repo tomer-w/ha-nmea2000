@@ -124,13 +124,7 @@ async def test_sensor_via_device(hass):
     )
     sensor.hass = hass
     sensor.platform = SimpleNamespace(config_entry=entry)
-    if create := getattr(devices, "async_get_or_create_from_info", None):
-        device = create(config_entry_id=entry.entry_id, device_info=sensor.device_info)
-    else:
-        device = devices.async_get_or_create(
-            config_entry_id=entry.entry_id, **sensor.device_info,
-        )
-    assert device.via_device_id == parent.id
+    assert via_device_info(sensor, "MainGateway") == {"via_device_id": parent.id}
 
 
 async def test_scoped_parent_lookup_never_uses_deprecated_via_device(hass):
@@ -143,7 +137,7 @@ async def test_scoped_parent_lookup_never_uses_deprecated_via_device(hass):
     sensor.platform = SimpleNamespace(config_entry=SimpleNamespace(entry_id="network"))
     parent = SimpleNamespace(id="parent-device")
     with (
-        patch.object(dr.DeviceRegistry, "async_get_device_by_identifier", create=True) as lookup,
+        patch.object(dr.DeviceRegistry, "async_get_device_by_identifier") as lookup,
         patch.object(dr.DeviceRegistry, "async_get_device", side_effect=AssertionError("Unscoped lookup")),
     ):
         lookup.return_value = parent
