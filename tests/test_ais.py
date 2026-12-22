@@ -1,6 +1,7 @@
 """AIS target decoding, publication and registry lifecycle."""
 
 from datetime import timedelta
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -22,12 +23,40 @@ from custom_components.nmea2000.const import (
     DOMAIN,
 )
 from custom_components.nmea2000.hub import Hub
+from custom_components.nmea2000.device_registry import get_owned_device
 
 MMSI = 123456789
 PGNS = {
     129038: (1, 28), 129039: (18, 26), 129040: (19, 54),
     129794: (5, 75), 129809: (24, 27), 129810: (24, 35),
 }
+
+
+def test_scoped_device_cleanup_does_not_read_deprecated_ownership():
+    class Device:
+        config_entry_id = "network"
+
+        @property
+        def config_entries(self):
+            raise AssertionError("Deprecated ownership property")
+
+    device = Device()
+    registry = SimpleNamespace(
+        async_get_device_by_identifier=MagicMock(return_value=device),
+    )
+    identifier = (DOMAIN, "target")
+    assert get_owned_device(registry, identifier, "network") is device
+    registry.async_get_device_by_identifier.assert_called_once_with(identifier, "network")
+    assert get_owned_device(registry, identifier, "other-network") is None
+
+
+def test_legacy_device_cleanup_preserves_shared_devices():
+    device = SimpleNamespace(config_entries={"network", "other-network"})
+    registry = SimpleNamespace(async_get_device=MagicMock(return_value=device))
+    identifier = (DOMAIN, "target")
+    assert get_owned_device(registry, identifier, "network") is None
+    device.config_entries = {"network"}
+    assert get_owned_device(registry, identifier, "network") is device
 
 
 def report(pgn=129038, mmsi=MMSI, **values):

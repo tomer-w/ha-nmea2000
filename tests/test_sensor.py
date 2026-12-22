@@ -1,10 +1,17 @@
 """Tests for the NMEA2000Sensor entity."""
 
 from datetime import timedelta
+from types import SimpleNamespace
 from unittest.mock import patch, MagicMock
 
+import pytest
 from homeassistant.components.sensor import SensorStateClass
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import device_registry as dr
+from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from custom_components.nmea2000.const import DOMAIN
+from custom_components.nmea2000.device_registry import via_device_info
 from custom_components.nmea2000.NMEA2000Sensor import NMEA2000Sensor
 
 
@@ -108,7 +115,43 @@ async def test_sensor_via_device(hass):
         device_name="SubDevice",
         via_device="MainGateway",
     )
-    assert sensor._attr_device_info is not None
+    entry = MockConfigEntry(domain=DOMAIN)
+    entry.add_to_hass(hass)
+    devices = dr.async_get(hass)
+    parent = devices.async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={(DOMAIN, "MainGateway")},
+        name="MainGateway",
+    )
+    sensor.hass = hass
+    sensor.platform = SimpleNamespace(config_entry=entry)
+    if create := getattr(devices, "async_get_or_create_from_info", None):
+        device = create(config_entry_id=entry.entry_id, device_info=sensor.device_info)
+    else:
+        device = devices.async_get_or_create(
+            config_entry_id=entry.entry_id, **sensor.device_info,
+        )
+    assert device.via_device_id == parent.id
+
+
+async def test_scoped_parent_lookup_never_uses_deprecated_via_device(hass):
+    """New registries must resolve the parent within the entity's own entry."""
+    sensor = NMEA2000Sensor(
+        sensor_id="latitude", friendly_name="Latitude", initial_state=1,
+        device_name="Position", via_device="Gateway",
+    )
+    sensor.hass = hass
+    sensor.platform = SimpleNamespace(config_entry=SimpleNamespace(entry_id="network"))
+    parent = SimpleNamespace(id="parent-device")
+    with (
+        patch.object(dr.DeviceRegistry, "async_get_device_by_identifier", create=True) as lookup,
+        patch.object(dr.DeviceRegistry, "async_get_device", side_effect=AssertionError("Unscoped lookup")),
+    ):
+        lookup.return_value = parent
+        assert via_device_info(sensor, "Gateway") == {"via_device_id": "parent-device"}
+        lookup.assert_called_once_with((DOMAIN, "Gateway"), "network")
+        lookup.return_value = None
+        with pytest.raises(HomeAssistantError, match="gateway device is not registered"):
+            via_device_info(sensor, "Gateway")
 
 
 async def test_sensor_custom_update_frequency(hass):

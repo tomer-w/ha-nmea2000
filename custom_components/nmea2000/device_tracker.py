@@ -7,8 +7,7 @@ import math
 from typing import TypeGuard
 from nmea2000 import IsoName, NMEA2000Message
 
-from homeassistant.components.device_tracker import SourceType
-from homeassistant.components.device_tracker.config_entry import TrackerEntity
+from homeassistant.components.device_tracker import SourceType, TrackerEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceInfo
@@ -16,6 +15,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_call_later
 
 from .const import DOMAIN
+from .device_registry import via_device_info
 
 _LOGGER = logging.getLogger(__name__)
 POSITION_TIMEOUT = 30
@@ -47,13 +47,9 @@ class NMEA2000Tracker(TrackerEntity):
         )
         self._attr_unique_id = f"{entry_id}_{iso_name.name}_{pgn}"
         self._attr_name = f"{source_name} PGN {pgn}"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, device_name)},
-            name=device_name,
-            model=device_name,
-            manufacturer=str(iso_name),
-            via_device=(DOMAIN, via_device),
-        )
+        self._device_name = device_name
+        self._manufacturer = str(iso_name)
+        self._via_device = via_device
         self._attr_extra_state_attributes = {
             "vessel_role": "own_ship",
             "position_pgn": pgn,
@@ -69,6 +65,16 @@ class NMEA2000Tracker(TrackerEntity):
         self._last_fix: datetime | None = None
         self._cancel_timeout: Callable[[], None] | None = None
         self.ready = False
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        return DeviceInfo(
+            identifiers={(DOMAIN, self._device_name)},
+            name=self._device_name,
+            model=self._device_name,
+            manufacturer=self._manufacturer,
+            **via_device_info(self, self._via_device),
+        )
 
     @property
     def source_type(self) -> SourceType:

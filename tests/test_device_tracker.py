@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.core import Event, callback
+from homeassistant.helpers import device_registry as dr
 from homeassistant.util import dt as dt_util
 from nmea2000 import NMEA2000Field, NMEA2000Message, State, backend
 from pytest_homeassistant_custom_component.common import (
@@ -14,6 +15,7 @@ from pytest_homeassistant_custom_component.common import (
 )
 
 from custom_components.nmea2000.const import DOMAIN
+from custom_components.nmea2000 import async_setup_entry
 from custom_components.nmea2000.device_tracker import NMEA2000Tracker
 from custom_components.nmea2000.hub import Hub
 from custom_components.nmea2000.NMEA2000Sensor import NMEA2000Sensor
@@ -155,6 +157,12 @@ async def test_discovery_is_source_plus_pgn_and_disconnect_invalidates(gateway, 
         device_name=hub._message_device_name(message), via_device=hub.device_name,
         manufacturer=str(message.source_iso_name),
     )
+    first.hass = sensor.hass = hass
+    first.platform = sensor.platform = SimpleNamespace(config_entry=entry)
+    entry.add_to_hass(hass)
+    dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={(DOMAIN, hub.device_name)},
+    )
     assert first.device_info == sensor.device_info
     first.hass = hass
     first.entity_id = "device_tracker.first"
@@ -200,3 +208,35 @@ async def test_existing_entries_automatically_discover_trackers(gateway, hass, p
     assert len(hub.trackers) == 1
     await hub.stop(None)
     gateway.return_value.close.assert_awaited_once()
+
+
+async def test_registered_tracker_and_sensors_keep_same_gateway_topology(hass):
+    entry = MockConfigEntry(
+        domain=DOMAIN, version=2,
+        data={"name": "Test", "gateway_type": "waveshare", "serial_port": "/dev/ttyUSB0"},
+    )
+    entry.add_to_hass(hass)
+    with (
+        patch("custom_components.nmea2000.async_setup_entry", async_setup_entry),
+        patch("custom_components.nmea2000.hub.WaveShareNmea2000Gateway") as gateway,
+    ):
+        gateway.return_value.connect = AsyncMock()
+        gateway.return_value.close = AsyncMock()
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        hub = entry.runtime_data
+        message = position()
+        await hub.receive_callback(message)
+        await hass.async_block_till_done()
+        entity = next(iter(hub.trackers.values()))
+        sensors = [
+            sensor for sensor in hub.sensors.values()
+            if sensor._device_name == hub._message_device_name(message)
+        ]
+        assert sensors
+        assert entity.registry_entry.device_id == sensors[0].registry_entry.device_id
+        device = dr.async_get(hass).async_get(entity.registry_entry.device_id)
+        assert device.identifiers == {(DOMAIN, hub._message_device_name(message))}
+        assert device.via_device_id == hub.state_sensor.registry_entry.device_id
+        assert entity.unique_id == f"{entry.entry_id}_{message.source_iso_name.name}_129025"
+        assert await hass.config_entries.async_unload(entry.entry_id)
