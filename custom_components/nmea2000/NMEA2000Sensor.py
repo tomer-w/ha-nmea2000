@@ -3,6 +3,7 @@ from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.helpers.device_registry import DeviceInfo
 import logging
 from .const import DOMAIN
+from .device_registry import via_device_info
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -56,13 +57,8 @@ class NMEA2000Sensor(SensorEntity):
         if need_state_class:  # HA will take units only for numerical data
             self._attr_native_unit_of_measurement = unit_of_measurement
             self._attr_state_class = SensorStateClass.MEASUREMENT
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, self._device_name)},
-            manufacturer=manufacturer if manufacturer is not None else "NMEA 2000",
-            model=device_name,
-            name=device_name,
-            via_device=((DOMAIN, via_device) if via_device is not None else None),
-        )
+        self._manufacturer = manufacturer if manufacturer is not None else "NMEA 2000"
+        self._via_device = via_device
         self._last_updated = self._last_seen = datetime.now()
         self.update_frequncy = (
             DEFAULT_UPDATE_INTERVAL if update_frequncy is None else update_frequncy
@@ -77,10 +73,20 @@ class NMEA2000Sensor(SensorEntity):
             self._available = True
 
     def __str__(self) -> str:
-        return f"NMEA2000Sensor(name={self._attr_name}, state={self._attr_native_value}, unit={getattr(self, '_attr_native_unit_of_measurement', None)}, device={self._device_name}, attr_device_info={self._attr_device_info})"
+        return f"NMEA2000Sensor(name={self._attr_name}, state={self._attr_native_value}, unit={getattr(self, '_attr_native_unit_of_measurement', None)}, device={self._device_name}, via_device={self._via_device})"
 
     def __repr__(self) -> str:
         return self.__str__()
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        return DeviceInfo(
+            identifiers={(DOMAIN, self._device_name)},
+            manufacturer=self._manufacturer,
+            model=self._device_name,
+            name=self._device_name,
+            **via_device_info(self, self._via_device),
+        )
 
     @property
     def native_value(self):

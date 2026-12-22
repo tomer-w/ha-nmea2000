@@ -1,3 +1,5 @@
 pytest
 pytest-asyncio
 pytest-homeassistant-custom-component
+# The HA test plugin still patches habluetooth.util.recover_adapter, removed in 10.
+habluetooth<10
