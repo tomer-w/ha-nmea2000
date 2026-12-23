@@ -25,17 +25,40 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
-      # Use current tooling, but archive the verified release commit, never main.
+      - name: Validate published release tag
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v[1-9][0-9]{3}\.([1-9]|1[0-2])\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Expected a canonical vYYYY.M.PATCH tag"
+            exit 1
+          fi
+          gh api "repos/$GH_REPO/releases/tags/$RELEASE_TAG" \
+            --jq '.draft == false and .prerelease == false' | grep -qx true
+      # Main may already contain the next version; package only the release tag.
       - uses: actions/checkout@v7
         with:
-          ref: main
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.14"
-      - name: Build and attach HACS ZIP
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+      - name: Verify tagged manifest version
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
           EXPECTED_RELEASE_SHA: ${{ github.event_name == 'release' && github.sha || '' }}
-        run: python .github/scripts/release_zip.py
+        run: |
+          if [[ -n "$EXPECTED_RELEASE_SHA" && "$(git rev-parse HEAD)" != "$EXPECTED_RELEASE_SHA" ]]; then
+            echo "::error::Tag no longer matches the triggering release commit"
+            exit 1
+          fi
+          python - <<'PY'
+          import json, os
+          with open("custom_components/nmea2000/manifest.json") as source:
+              manifest = json.load(source)
+          if manifest["version"] != os.environ["RELEASE_TAG"][1:]:
+              raise SystemExit("Tagged manifest.version does not match the release tag")
+          PY
+      - name: Package integration for HACS
+        run: git archive --format=zip --output="$RUNNER_TEMP/nmea2000.zip" HEAD:custom_components/nmea2000
+      - name: Upload HACS release asset
+        # No --clobber: existing assets fail rather than resetting their download count.
+        run: gh release upload "$RELEASE_TAG" "$RUNNER_TEMP/nmea2000.zip"
