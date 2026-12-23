@@ -17,6 +17,7 @@ from custom_components.nmea2000.const import (
     CONF_PGN_INCLUDE,
     CONF_PGN_EXCLUDE,
     CONF_AIS_TRACKERS,
+    CONF_AIS_MAX_TARGETS,
 )
 from custom_components.nmea2000.config_flow import (
     CONF_GATEWAY_TYPE,
@@ -118,7 +119,9 @@ async def test_can_schema_defaults():
 async def test_new_gateway_ais_default_and_explicit_opt_out(gateway_type):
     schema = _build_options_schema(gateway_type)
     assert schema({})[CONF_AIS_TRACKERS] is True
+    assert schema({})[CONF_AIS_MAX_TARGETS] == 50
     assert schema({CONF_AIS_TRACKERS: False})[CONF_AIS_TRACKERS] is False
+    assert schema({CONF_AIS_MAX_TARGETS: 200})[CONF_AIS_MAX_TARGETS] == 200
 
 
 @pytest.mark.parametrize("options_flow", [False, True])
@@ -340,6 +343,22 @@ async def test_options_preserve_or_override_ais_choice(hass, stored, submitted, 
     assert result["type"] == FlowResultType.CREATE_ENTRY
     assert entry.data[CONF_AIS_TRACKERS] is expected
     reload.assert_awaited_once_with(entry.entry_id)
+
+
+@pytest.mark.parametrize(("stored", "expected"), [(None, 50), (200, 200)])
+async def test_options_preserve_ais_limit(hass, stored, expected):
+    entry = MockConfigEntry(
+        domain=DOMAIN, version=2,
+        data={"name": "AIS", CONF_GATEWAY_TYPE: "waveshare"} | (
+            {} if stored is None else {CONF_AIS_MAX_TARGETS: stored}
+        ),
+    )
+    entry.add_to_hass(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    with patch.object(hass.config_entries, "async_reload", new_callable=AsyncMock):
+        result = await hass.config_entries.options.async_configure(result["flow_id"], {})
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert entry.data[CONF_AIS_MAX_TARGETS] == expected
 
 
 async def test_options_flow_shows_form(hass):

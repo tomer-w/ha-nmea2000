@@ -126,7 +126,7 @@ an explicit PGN include list takes precedence over the AIS sensor exclusion.
 
 Without received AIS position reports, no new target entities/devices are
 created, but enabled tracking still runs its per-gateway cleanup timer and
-retention bookkeeping. On a busy network, up to 200 targets are retained by
+retention bookkeeping. On a busy network, up to 50 targets are retained by
 default; state updates are throttled as described below, but movement can
 trigger earlier writes. These entities expose vessel positions and metadata
 inside Home Assistant; recorder/history and other consumers may store or share
@@ -164,7 +164,7 @@ to the units above.
 | --- | --- | --- |
 | AIS unavailable timeout | 10 minutes | 1–1440 minutes; clears coordinates and marks the tracker unavailable. |
 | AIS entity and device expiry | 60 minutes | 1–10080 minutes; must be at least the unavailable timeout. Removes the target entity and its device only if no other entities or integration entries use that device. |
-| Maximum retained AIS targets | 200 | 1–2000; first accepted MMSIs retain their slots, including unavailable/disabled targets, until expiry. New MMSIs are ignored at the cap, with a warning; live targets are not evicted. |
+| Maximum retained AIS targets | 50 | 1–2000; explicitly saved limits are retained. First accepted MMSIs retain their slots, including unavailable/disabled targets, until expiry. New MMSIs are ignored at the cap, with a warning; live targets are not evicted. |
 | AIS state update interval | 10 seconds | 1–300 seconds; bounds stationary reporting latency while reports arrive. |
 | AIS early-update movement threshold | 10 metres | 1–1000 metres; movement greater than this from the last published position bypasses the update interval. Fast-moving targets can therefore report more often. |
 

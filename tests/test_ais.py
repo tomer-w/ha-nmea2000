@@ -2,6 +2,7 @@
 
 from datetime import timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
+import asyncio
 
 import pytest
 import voluptuous as vol
@@ -19,8 +20,10 @@ from custom_components.nmea2000.const import (
     CONF_AIS_TRACKERS,
     CONF_AIS_UNAVAILABLE,
     CONF_AIS_UPDATE_SECONDS,
+    CONF_EXCLUDE_AIS,
     DOMAIN,
 )
+from custom_components.nmea2000.config_flow import GatewayType, _build_options_schema
 from custom_components.nmea2000.hub import Hub
 
 MMSI = 123456789
@@ -106,6 +109,61 @@ async def test_real_platform_identity_metadata_and_source_separation(hass, hub):
     assert "callsign" not in manager.targets[MMSI + 1].extra_state_attributes
     other = AISManager(hass, MockConfigEntry(domain=DOMAIN))
     assert other.key(MMSI) != manager.key(MMSI)
+
+
+@pytest.mark.parametrize(("pgn", "setting"), [
+    (129038, None), (129039, None), (129040, None), (129039, False),
+])
+async def test_fresh_defaults_dispatch_ais_frames_without_field_sensors(hass, pgn, setting):
+    data = _build_options_schema(GatewayType.WAVESHARE)({})
+    assert data.pop(CONF_AIS_TRACKERS) is True
+    assert data[CONF_EXCLUDE_AIS] is True
+    if setting is not None:
+        data[CONF_AIS_TRACKERS] = setting
+    entry = MockConfigEntry(
+        domain=DOMAIN, version=2,
+        data={"name": "Fresh AIS", "gateway_type": "waveshare", **data},
+    )
+    entry.add_to_hass(hass)
+    with (
+        patch("custom_components.nmea2000.async_setup_entry", async_setup_entry),
+        patch("custom_components.nmea2000.hub.WaveShareNmea2000Gateway.connect", new_callable=AsyncMock),
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        hub = entry.runtime_data
+        gateway = hub.gateway
+        try:
+            message = report(pgn)
+            message.source, message.destination, message.priority = 42, 255, 4
+            # The real decoder needs the receiver's address claim for its network map.
+            claim = backend.decode(60928, (13902754986686620056).to_bytes(8, "little"))
+            claim.source, claim.destination, claim.priority = 42, 255, 6
+            gateway.reader = asyncio.StreamReader()
+            gateway.reader.feed_data(b"".join(
+                gateway.encoder.encode(claim) + gateway.encoder.encode(message)
+            ))
+            gateway.reader.feed_eof()
+            gateway._buffer = bytearray()
+            while not gateway.reader.at_eof():
+                await gateway._receive_impl()
+            await asyncio.wait_for(gateway.queue.join(), timeout=1)
+            await hass.async_block_till_done()
+            trackers = hass.states.async_entity_ids("device_tracker")
+            if setting is False:
+                assert hub.ais is None
+                assert not trackers
+            else:
+                target = hub.ais.targets[MMSI]
+                assert trackers == [target.entity_id]
+                state = hass.states.get(target.entity_id)
+                assert state.attributes["mmsi"] == str(MMSI)
+                assert state.attributes["latitude"] == 0
+                assert state.attributes["longitude"] == 0
+            assert not hub.sensors
+        finally:
+            assert await hass.config_entries.async_unload(entry.entry_id)
+            await hass.async_block_till_done()
 
 
 @pytest.mark.parametrize("pgn", [129038, 129039, 129040])
@@ -332,6 +390,22 @@ async def test_cap_and_static_cache_are_bounded_and_do_not_evict_live_targets(ha
     assert list(manager.targets) == [MMSI + 2]
 
 
+@pytest.mark.parametrize(("configured", "limit"), [(None, 50), (200, 200)])
+async def test_default_target_cap_and_explicit_limit(hass, configured, limit):
+    entry = MockConfigEntry(
+        domain=DOMAIN, data={} if configured is None else {CONF_AIS_MAX_TARGETS: configured},
+    )
+    manager = AISManager(hass, entry)
+    await manager.async_setup(MagicMock())
+    try:
+        now = dt_util.utcnow()
+        for offset in range(limit + 1):
+            receive(manager, now, report(mmsi=MMSI + offset))
+        assert list(manager.targets) == list(range(MMSI, MMSI + limit))
+    finally:
+        await manager.async_close()
+
+
 async def test_checkpoint_not_postponed_by_continuous_positions(hass, hub):
     manager = hub.ais
     now = dt_util.utcnow()
@@ -366,6 +440,9 @@ async def test_hub_filters_allow_trackers_without_ais_sensors(gateway, hass, set
     await hub.receive_callback(report())
     if setting is not False:
         assert MMSI in hub.ais.targets
+    else:
+        assert hub.ais is None
+        assert not hass.states.async_entity_ids("device_tracker")
     assert not hub.sensors
     hub.async_add_entities.assert_not_called()
     await hub.stop(None)

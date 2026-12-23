@@ -31,7 +31,13 @@ from .const import (
 
 from nmea2000 import ManufacturerCodes
 from .ais import AIS_OPTIONS, validate_ais_options
-from .const import CONF_AIS_EXPIRY, CONF_AIS_TRACKERS, DEFAULT_AIS_TRACKERS
+from .const import (
+    CONF_AIS_EXPIRY,
+    CONF_AIS_MAX_TARGETS,
+    CONF_AIS_TRACKERS,
+    DEFAULT_AIS_MAX_TARGETS,
+    DEFAULT_AIS_TRACKERS,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -296,6 +302,10 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                 CONF_AIS_TRACKERS,
                 default=current_data.get(CONF_AIS_TRACKERS, DEFAULT_AIS_TRACKERS),
             ): bool,
+            vol.Optional(
+                CONF_AIS_MAX_TARGETS,
+                default=current_data.get(CONF_AIS_MAX_TARGETS, DEFAULT_AIS_MAX_TARGETS),
+            ): AIS_OPTIONS[CONF_AIS_MAX_TARGETS],
         })
         return self.async_show_form(
             step_id="init",
