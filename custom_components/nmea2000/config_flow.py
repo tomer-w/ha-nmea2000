@@ -31,7 +31,13 @@ from .const import (
 
 from nmea2000 import ManufacturerCodes
 from .ais import AIS_OPTIONS, validate_ais_options
-from .const import CONF_AIS_EXPIRY
+from .const import (
+    CONF_AIS_EXPIRY,
+    CONF_AIS_MAX_TARGETS,
+    CONF_AIS_TRACKERS,
+    DEFAULT_AIS_MAX_TARGETS,
+    DEFAULT_AIS_TRACKERS,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -146,7 +152,7 @@ def _resolve_gateway_type(data: dict) -> GatewayType:
 
 
 class NMEA2000ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
-    VERSION = 2
+    VERSION = 3
 
     async def async_step_user(self, user_input=None):
         _LOGGER.debug("async_step_user called with user_input: %s", user_input)
@@ -290,10 +296,21 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                 return self.async_create_entry(title="", data=None)
 
         gateway_type = _resolve_gateway_type(current_data)
+        # Suggested values do not change backend defaults for omitted fields.
+        schema = _build_options_schema(gateway_type).extend({
+            vol.Optional(
+                CONF_AIS_TRACKERS,
+                default=current_data.get(CONF_AIS_TRACKERS, DEFAULT_AIS_TRACKERS),
+            ): bool,
+            vol.Optional(
+                CONF_AIS_MAX_TARGETS,
+                default=current_data.get(CONF_AIS_MAX_TARGETS, DEFAULT_AIS_MAX_TARGETS),
+            ): AIS_OPTIONS[CONF_AIS_MAX_TARGETS],
+        })
         return self.async_show_form(
             step_id="init",
             data_schema=self.add_suggested_values_to_schema(
-                _build_options_schema(gateway_type),
+                schema,
                 current_data,
             ),
             errors=errors

@@ -115,12 +115,25 @@ must handle unknown accuracy and absent speed without treating either as zero.
 
 ## AIS target trackers
 
-Enable **Create AIS target trackers** in the gateway's configuration to expose
-nearby AIS vessels as GPS `device_tracker` entities. This is off by default and
-independent of **Exclude AIS field sensors**, which remains enabled by default:
+**Create AIS target trackers** exposes nearby AIS vessels as GPS `device_tracker`
+entities. New gateways enable it by default. **Upgrading existing gateways
+enables it once, even if it was previously turned off**, when their config
+entries migrate to version 3. Turn it off again in the gateway's configuration
+if unwanted; that new choice survives subsequent reloads and restarts.
+Explicitly configured target limits are retained. This is independent of
+**Exclude AIS field sensors**, which remains enabled by default:
 tracking vessels does not require creating a field sensor for every AIS message.
 Explicit PGN include/exclude and manufacturer filters still apply. As before,
 an explicit PGN include list takes precedence over the AIS sensor exclusion.
+
+Without received AIS position reports, no new target entities/devices are
+created, but enabled tracking still runs its per-gateway cleanup timer and
+retention bookkeeping. On a busy network, up to 50 targets are retained by
+default; state updates are throttled as described below, but movement can
+trigger earlier writes. These entities expose vessel positions and metadata
+inside Home Assistant; recorder/history and other consumers may store or share
+them according to your HA configuration. Disable tracking or exclude unwanted
+trackers from the recorder to control that cost.
 
 Position reports 129038 (Class A), 129039 (Class B) and 129040 (extended Class B)
 create one target per MMSI **within this gateway config entry**. Static reports
@@ -153,7 +166,7 @@ to the units above.
 | --- | --- | --- |
 | AIS unavailable timeout | 10 minutes | 1–1440 minutes; clears coordinates and marks the tracker unavailable. |
 | AIS entity and device expiry | 60 minutes | 1–10080 minutes; must be at least the unavailable timeout. Removes the target entity and its device only if no other entities or integration entries use that device. |
-| Maximum retained AIS targets | 200 | 1–2000; first accepted MMSIs retain their slots, including unavailable/disabled targets, until expiry. New MMSIs are ignored at the cap, with a warning; live targets are not evicted. |
+| Maximum retained AIS targets | 50 | 1–2000; explicitly saved limits are retained. First accepted MMSIs retain their slots, including unavailable/disabled targets, until expiry. New MMSIs are ignored at the cap, with a warning; live targets are not evicted. |
 | AIS state update interval | 10 seconds | 1–300 seconds; bounds stationary reporting latency while reports arrive. |
 | AIS early-update movement threshold | 10 metres | 1–1000 metres; movement greater than this from the last published position bypasses the update interval. Fast-moving targets can therefore report more often. |
 

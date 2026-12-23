@@ -26,6 +26,7 @@ from .const import (
     CONF_AIS_UNAVAILABLE,
     CONF_AIS_UPDATE_SECONDS,
     CONF_AIS_TRACKERS,
+    DEFAULT_AIS_TRACKERS,
     DEFAULT_AIS_EXPIRY,
     DEFAULT_AIS_MAX_TARGETS,
     DEFAULT_AIS_MOVEMENT_METRES,
@@ -40,7 +41,7 @@ AIS_STATIC_PGNS = {129794: (5,), 129809: (24,), 129810: (24,)}
 AIS_MESSAGE_IDS = AIS_POSITION_PGNS | AIS_STATIC_PGNS
 AIS_PGNS = set(AIS_MESSAGE_IDS)
 AIS_OPTIONS = {
-    vol.Optional(CONF_AIS_TRACKERS, default=False): bool,
+    vol.Optional(CONF_AIS_TRACKERS, default=DEFAULT_AIS_TRACKERS): bool,
     vol.Optional(CONF_AIS_UNAVAILABLE, default=DEFAULT_AIS_UNAVAILABLE): vol.All(int, vol.Range(min=1, max=1440)),
     vol.Optional(CONF_AIS_EXPIRY, default=DEFAULT_AIS_EXPIRY): vol.All(int, vol.Range(min=1, max=10080)),
     vol.Optional(CONF_AIS_MAX_TARGETS, default=DEFAULT_AIS_MAX_TARGETS): vol.All(int, vol.Range(min=1, max=2000)),

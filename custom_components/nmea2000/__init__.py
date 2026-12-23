@@ -7,7 +7,10 @@ from homeassistant.const import Platform
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.start import async_at_start
 from homeassistant.helpers.storage import Store
-from .const import DOMAIN, CONF_MODE, CONF_MODE_USB, CONF_MODE_TCP, CONF_MODE_CAN, CONF_DEVICE_TYPE
+from .const import (
+    DOMAIN, CONF_MODE, CONF_MODE_USB, CONF_MODE_TCP, CONF_MODE_CAN,
+    CONF_DEVICE_TYPE, CONF_AIS_TRACKERS,
+)
 from .config_flow import CONF_GATEWAY_TYPE, GatewayType
 from .hub import Hub
 import logging
@@ -39,6 +42,10 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Migrate config entries to the current version."""
     _LOGGER.info("Migrating NMEA2000 config entry from version %s", entry.version)
 
+    if entry.version > 3:
+        _LOGGER.error("Cannot migrate NMEA2000 config entry from future version %s", entry.version)
+        return False
+
     if entry.version == 1:
         # V1 used mode (USB/TCP/CAN) + device_type (for TCP sub-types).
         # V2 uses a single gateway_type key.
@@ -66,6 +73,15 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             "Migrated NMEA2000 config entry to v2: mode=%s, device_type=%s → gateway_type=%s",
             mode, device_type, gateway_type.value,
         )
+
+    if entry.version == 2:
+        # Enable once, including old opt-outs; later v3 choices must not be reset.
+        data = {**entry.data, CONF_AIS_TRACKERS: True}
+        options = dict(entry.options)
+        # This integration stores settings in data; remove any stale duplicate.
+        options.pop(CONF_AIS_TRACKERS, None)
+        hass.config_entries.async_update_entry(entry, data=data, options=options, version=3)
+        _LOGGER.info("Migrated NMEA2000 config entry to v3: AIS target tracking enabled")
 
     return True
 
