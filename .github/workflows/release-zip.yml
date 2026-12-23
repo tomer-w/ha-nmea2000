@@ -1,0 +1,64 @@
+name: Package integration release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Published release tag to package (vYYYY.M.PATCH)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: integration-release-zip
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: >-
+      (github.event_name == 'release' && !github.event.release.prerelease) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - name: Validate published release tag
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v[1-9][0-9]{3}\.([1-9]|1[0-2])\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Expected a canonical vYYYY.M.PATCH tag"
+            exit 1
+          fi
+          gh api "repos/$GH_REPO/releases/tags/$RELEASE_TAG" \
+            --jq '.draft == false and .prerelease == false' | grep -qx true
+      # Main may already contain the next version; package only the release tag.
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+      - name: Verify tagged manifest version
+        env:
+          EXPECTED_RELEASE_SHA: ${{ github.event_name == 'release' && github.sha || '' }}
+        run: |
+          if [[ -n "$EXPECTED_RELEASE_SHA" && "$(git rev-parse HEAD)" != "$EXPECTED_RELEASE_SHA" ]]; then
+            echo "::error::Tag no longer matches the triggering release commit"
+            exit 1
+          fi
+          python - <<'PY'
+          import json, os
+          with open("custom_components/nmea2000/manifest.json") as source:
+              manifest = json.load(source)
+          if manifest["version"] != os.environ["RELEASE_TAG"][1:]:
+              raise SystemExit("Tagged manifest.version does not match the release tag")
+          PY
+      - name: Package integration for HACS
+        run: git archive --format=zip --output="$RUNNER_TEMP/nmea2000.zip" HEAD:custom_components/nmea2000
+      - name: Upload HACS release asset
+        # No --clobber: existing assets fail rather than resetting their download count.
+        run: gh release upload "$RELEASE_TAG" "$RUNNER_TEMP/nmea2000.zip"
