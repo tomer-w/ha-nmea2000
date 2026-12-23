@@ -1,4 +1,9 @@
+name-template: 'v$RESOLVED_VERSION ⚡'
+tag-template: 'v$RESOLVED_VERSION'
+include-commits: true
 change-template: "- $CHANGE_REFERENCE - $CHANGE_TITLE (@$CHANGE_AUTHOR)"
+version-resolver:
+  default: patch
 categories:
   - title: "⚠ Breaking Changes"
     when:
@@ -9,7 +14,20 @@ categories:
     when:
       labels:
         - "dependencies"
+  - title: "Features"
+    when:
+      labels: ["feature", "enhancement"]
+  - title: "Bug Fixes"
+    when:
+      labels: ["fix", "bugfix", "bug"]
+  - title: "Documentation"
+    when:
+      labels: ["documentation", "docs"]
 template: |
   ## What’s Changed
 
   $CHANGES
+
+  ## Contributors
+
+  $CONTRIBUTORS
