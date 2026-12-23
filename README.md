@@ -30,11 +30,26 @@ GPS to work: see your boat's live position, track and swing zone on a ready-made
 alerts when your boat strays. Critical alerts keep coming while the alarm is
 active, with snooze when you need it — not just one notification you might miss.
 
-Requires **ha-nmea2000 v2026.12.1+** and **Home Assistant 2026.12+**.
+Bring the anchorage into view, too: nearby AIS boats from ha-nmea2000, estimated
+swing circles, 12-hour history tracks and heatmaps, plus advisory warnings when
+a boat comes too close or a neighbour drags toward you.
+
+![Anchor Watch preview showing Demo Boat, four simulated AIS neighbours, swing circles, tracks, heatmaps and nearby-vessel warnings](docs/images/anchor-alarm/ais-dashboard.jpg)
+
+*Simulated demo. AIS features shown are coming in Smart Anchor Alarm
+**v2026.12.4**, not yet released.*
+
+Requires **Home Assistant 2026.12+**. For AIS, use **Smart Anchor Alarm
+v2026.12.4+** (upcoming) and **ha-nmea2000 v2026.12.3+**; enable **Create AIS
+target trackers** in ha-nmea2000's options, then enable **AIS nearby vessels**
+in Smart Anchor Alarm. Own-boat anchor watch works with
+**ha-nmea2000 v2026.12.1+**.
 
 [![Get Smart Anchor Alarm in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=tomer-w&repository=ha-anchor-alarm&category=integration)
 
 **Safety aid only:** keep a proper anchor watch and an independent backup alarm.
+AIS shows only transmitting boats; estimated swing circles and warnings are not
+a collision-avoidance system.
 
 ## 🔧 Installation
 
