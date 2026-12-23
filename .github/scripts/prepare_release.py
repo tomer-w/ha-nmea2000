@@ -203,6 +203,31 @@ def merge_notes(existing: str, generated: str) -> str:
     return existing[:match.start()] + block + existing[match.end():]
 
 
+def comparison_base(tag: str, sha: str) -> str:
+    """Bridge legacy unmarked preparation commits only at the start of the range."""
+    base = f"refs/tags/{tag}"
+    commits = command("git", "rev-list", "--first-parent", "--reverse", f"{base}..{sha}")
+    for commit in commits.splitlines():
+        message = command("git", "show", "-s", "--format=%B", commit)
+        if not re.fullmatch(rf"Prepare release v{CALVER}", message):
+            break
+        if command("git", "show", "-s", "--format=%ae", commit) != (
+            "41898282+github-actions[bot]@users.noreply.github.com"
+        ):
+            break
+        parents = command("git", "rev-list", "--parents", "-n", "1", commit).split()
+        if len(parents) != 2 or parents[1] != command("git", "rev-parse", f"{base}^{{commit}}"):
+            break
+        if command("git", "diff-tree", "--no-commit-id", "--name-only", "-r", commit) != MANIFEST:
+            break
+        before = json.loads(command("git", "show", f"{commit}^:{MANIFEST}"))
+        after = json.loads(command("git", "show", f"{commit}:{MANIFEST}"))
+        if after != before | {"version": message.removeprefix("Prepare release v")}:
+            break
+        base = commit
+    return base
+
+
 def plan(repository: str, requested: str) -> dict:
     remote = refs()
     sha = command("git", "rev-parse", "HEAD")
@@ -219,6 +244,7 @@ def plan(repository: str, requested: str) -> dict:
     return selected | {
         "sha": sha, "refs": remote, "snapshot": snapshot(items),
         "manifest": manifest, "library": library,
+        "comparison": comparison_base(selected["from"], sha),
     }
 
 
@@ -256,7 +282,7 @@ def refresh(repository: str, planned: dict, notes: str) -> None:
         command(
             "git", "-c", "user.name=github-actions[bot]",
             "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
-            "commit", "-m", f'Prepare release {planned["tag"]}',
+            "commit", "-m", f'chore(nmea2000-release): Prepare release {planned["tag"]}',
         )
         # A normal non-force push rejects any intervening source commit.
         command("git", "push", "origin", "HEAD:refs/heads/main")
@@ -294,7 +320,7 @@ def main() -> None:
         planned = plan(repository, os.environ.get("RELEASE_VERSION", ""))
         path.write_text(json.dumps(planned), encoding="utf-8")
         with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
-            for key in ("version", "tag", "from", "sha"):
+            for key in ("version", "tag", "comparison", "sha"):
                 print(f"{key}={planned[key]}", file=output)
     else:
         refresh(
