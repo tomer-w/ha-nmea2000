@@ -13,5 +13,5 @@
   "requirements": [
     "nmea2000[cansub]==2026.12.2"
   ],
-  "version": "2026.12.0"
+  "version": "2026.12.2"
 }
