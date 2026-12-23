@@ -4,18 +4,57 @@ on:
   push:
     branches:
       - main
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Optional YYYY.M.PATCH for an intentional month/year change"
+        type: string
+        required: false
 
 permissions:
   contents: read
 
 jobs:
   update_release_draft:
+    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    concurrency:
+      group: ready-release-draft
+      cancel-in-progress: false
     permissions:
-      # write permission is required to create a github release
       contents: write
+      pull-requests: read
     runs-on: ubuntu-latest
     steps:
-      # Drafts your next Release notes as Pull Requests are merged into "main"
-      - uses: release-drafter/release-drafter@v8.0.0
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - name: Install version parser
+        run: python -m pip install packaging
+      - name: Plan canonical version and library notes
+        id: plan
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: python .github/scripts/prepare_release.py plan
+      - name: Generate integration changes without modifying any release
+        id: notes
+        uses: release-drafter/release-drafter@v8.0.0
+        with:
+          dry-run: true
+          from: refs/tags/${{ steps.plan.outputs.from }}
+          version: ${{ steps.plan.outputs.version }}
+          tag: ${{ steps.plan.outputs.tag }}
+          commitish: ${{ steps.plan.outputs.sha }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Prepare version commit and refresh its pinned draft
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DRAFT_NOTES: ${{ steps.notes.outputs.body }}
+        run: python .github/scripts/prepare_release.py refresh
