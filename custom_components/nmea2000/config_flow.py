@@ -152,7 +152,7 @@ def _resolve_gateway_type(data: dict) -> GatewayType:
 
 
 class NMEA2000ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
-    VERSION = 2
+    VERSION = 3
 
     async def async_step_user(self, user_input=None):
         _LOGGER.debug("async_step_user called with user_input: %s", user_input)

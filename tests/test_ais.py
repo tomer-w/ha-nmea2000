@@ -55,7 +55,7 @@ def receive(manager, now, message):
 @pytest.fixture
 async def hub(hass):
     entry = MockConfigEntry(
-        domain=DOMAIN, version=2,
+        domain=DOMAIN, version=3,
         data={
             "name": "AIS network", "gateway_type": "waveshare",
             "serial_port": "/dev/ttyUSB0", "exclude_AIS": True,
@@ -121,7 +121,7 @@ async def test_fresh_defaults_dispatch_ais_frames_without_field_sensors(hass, pg
     if setting is not None:
         data[CONF_AIS_TRACKERS] = setting
     entry = MockConfigEntry(
-        domain=DOMAIN, version=2,
+        domain=DOMAIN, version=3,
         data={"name": "Fresh AIS", "gateway_type": "waveshare", **data},
     )
     entry.add_to_hass(hass)

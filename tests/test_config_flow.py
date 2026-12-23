@@ -326,7 +326,7 @@ async def test_both_pgn_include_and_exclude_rejected(hass):
 ])
 async def test_options_preserve_or_override_ais_choice(hass, stored, submitted, expected):
     entry = MockConfigEntry(
-        domain=DOMAIN, version=2,
+        domain=DOMAIN, version=3,
         data={"name": "AIS", CONF_GATEWAY_TYPE: "waveshare"} | (
             {} if stored is None else {CONF_AIS_TRACKERS: stored}
         ),
@@ -348,7 +348,7 @@ async def test_options_preserve_or_override_ais_choice(hass, stored, submitted, 
 @pytest.mark.parametrize(("stored", "expected"), [(None, 50), (200, 200)])
 async def test_options_preserve_ais_limit(hass, stored, expected):
     entry = MockConfigEntry(
-        domain=DOMAIN, version=2,
+        domain=DOMAIN, version=3,
         data={"name": "AIS", CONF_GATEWAY_TYPE: "waveshare"} | (
             {} if stored is None else {CONF_AIS_MAX_TARGETS: stored}
         ),
@@ -437,7 +437,7 @@ async def test_options_flow_rejects_invalid_pgn(hass):
 # --- Migration tests ---
 
 async def test_migration_usb_to_waveshare(hass):
-    """Test v1 USB config migrates to v2 waveshare gateway_type."""
+    """Test v1 USB config migrates through the current version."""
     entry = MockConfigEntry(
         domain=DOMAIN,
         version=1,
@@ -453,14 +453,15 @@ async def test_migration_usb_to_waveshare(hass):
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
-    assert entry.version == 2
+    assert entry.version == 3
+    assert entry.data[CONF_AIS_TRACKERS] is True
     assert entry.data[CONF_GATEWAY_TYPE] == "waveshare"
     assert "mode" not in entry.data
     assert CONF_SERIAL_PORT in entry.data
 
 
 async def test_migration_tcp_ebyte(hass):
-    """Test v1 TCP/EBYTE config migrates to v2 ebyte gateway_type."""
+    """Test v1 TCP/EBYTE config migrates through the current version."""
     entry = MockConfigEntry(
         domain=DOMAIN,
         version=1,
@@ -477,7 +478,8 @@ async def test_migration_tcp_ebyte(hass):
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
-    assert entry.version == 2
+    assert entry.version == 3
+    assert entry.data[CONF_AIS_TRACKERS] is True
     assert entry.data[CONF_GATEWAY_TYPE] == "ebyte"
     assert "mode" not in entry.data
     assert "device_type" not in entry.data
@@ -485,7 +487,7 @@ async def test_migration_tcp_ebyte(hass):
 
 @pytest.mark.parametrize("device_type", ["Actisense", "Yacht Devices", "TCP"])
 async def test_migration_tcp_text_variants(hass, device_type):
-    """Test v1 TCP text-based configs migrate to v2 text gateway_type."""
+    """Test v1 TCP text-based configs migrate through the current version."""
     entry = MockConfigEntry(
         domain=DOMAIN,
         version=1,
@@ -502,14 +504,15 @@ async def test_migration_tcp_text_variants(hass, device_type):
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
-    assert entry.version == 2
+    assert entry.version == 3
+    assert entry.data[CONF_AIS_TRACKERS] is True
     assert entry.data[CONF_GATEWAY_TYPE] == "text"
     assert "mode" not in entry.data
     assert "device_type" not in entry.data
 
 
 async def test_migration_can_to_python_can(hass):
-    """Test v1 CAN config migrates to v2 python_can gateway_type."""
+    """Test v1 CAN config migrates through the current version."""
     entry = MockConfigEntry(
         domain=DOMAIN,
         version=1,
@@ -526,7 +529,8 @@ async def test_migration_can_to_python_can(hass):
     await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
-    assert entry.version == 2
+    assert entry.version == 3
+    assert entry.data[CONF_AIS_TRACKERS] is True
     assert entry.data[CONF_GATEWAY_TYPE] == "python_can"
     assert "mode" not in entry.data
 

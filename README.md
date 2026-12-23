@@ -116,9 +116,11 @@ must handle unknown accuracy and absent speed without treating either as zero.
 ## AIS target trackers
 
 **Create AIS target trackers** exposes nearby AIS vessels as GPS `device_tracker`
-entities. It is enabled by default when no value has been saved, including for
-existing gateways; an explicitly saved on/off choice is retained. Turn it off
-in the gateway's configuration if unwanted. This is independent of
+entities. New gateways enable it by default. **Upgrading existing gateways
+enables it once, even if it was previously turned off**, when their config
+entries migrate to version 3. Turn it off again in the gateway's configuration
+if unwanted; that new choice survives subsequent reloads and restarts.
+Explicitly configured target limits are retained. This is independent of
 **Exclude AIS field sensors**, which remains enabled by default:
 tracking vessels does not require creating a field sensor for every AIS message.
 Explicit PGN include/exclude and manufacturer filters still apply. As before,
