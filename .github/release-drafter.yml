@@ -5,6 +5,12 @@ change-template: "- $CHANGE_REFERENCE - $CHANGE_TITLE (@$CHANGE_AUTHOR)"
 version-resolver:
   default: patch
 categories:
+  # Reserved for version-only commits made by prepare_release.py, not dependency PRs.
+  - type: pre-exclude
+    when:
+      conventional:
+        type: chore
+        scope: nmea2000-release
   - title: "⚠ Breaking Changes"
     when:
       labels:
