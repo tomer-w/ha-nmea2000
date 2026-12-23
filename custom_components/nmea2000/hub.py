@@ -32,6 +32,7 @@ from .const import (
     CONF_PORT,
     CONF_MS_BETWEEN_UPDATES,
     CONF_AIS_TRACKERS,
+    DEFAULT_AIS_TRACKERS,
 )
 from .config_flow import (
     GatewayType,
@@ -103,7 +104,7 @@ class Hub:
         self.trackers: dict[tuple[int, int], NMEA2000Tracker] = {}
         self.async_add_trackers: AddEntitiesCallback | None = None
         self._tracker_sources: dict[int, int] = {}
-        self.ais = AISManager(hass, entry) if entry.data.get(CONF_AIS_TRACKERS, False) else None
+        self.ais = AISManager(hass, entry) if entry.data.get(CONF_AIS_TRACKERS, DEFAULT_AIS_TRACKERS) else None
 
         # Initialize message counting variables
         self.message_count_per_interval = 0

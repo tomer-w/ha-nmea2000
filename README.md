@@ -115,12 +115,23 @@ must handle unknown accuracy and absent speed without treating either as zero.
 
 ## AIS target trackers
 
-Enable **Create AIS target trackers** in the gateway's configuration to expose
-nearby AIS vessels as GPS `device_tracker` entities. This is off by default and
-independent of **Exclude AIS field sensors**, which remains enabled by default:
+**Create AIS target trackers** exposes nearby AIS vessels as GPS `device_tracker`
+entities. It is enabled by default when no value has been saved, including for
+existing gateways; an explicitly saved on/off choice is retained. Turn it off
+in the gateway's configuration if unwanted. This is independent of
+**Exclude AIS field sensors**, which remains enabled by default:
 tracking vessels does not require creating a field sensor for every AIS message.
 Explicit PGN include/exclude and manufacturer filters still apply. As before,
 an explicit PGN include list takes precedence over the AIS sensor exclusion.
+
+Without received AIS position reports, no new target entities/devices are
+created, but enabled tracking still runs its per-gateway cleanup timer and
+retention bookkeeping. On a busy network, up to 200 targets are retained by
+default; state updates are throttled as described below, but movement can
+trigger earlier writes. These entities expose vessel positions and metadata
+inside Home Assistant; recorder/history and other consumers may store or share
+them according to your HA configuration. Disable tracking or exclude unwanted
+trackers from the recorder to control that cost.
 
 Position reports 129038 (Class A), 129039 (Class B) and 129040 (extended Class B)
 create one target per MMSI **within this gateway config entry**. Static reports

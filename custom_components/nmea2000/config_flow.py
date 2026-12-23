@@ -31,7 +31,7 @@ from .const import (
 
 from nmea2000 import ManufacturerCodes
 from .ais import AIS_OPTIONS, validate_ais_options
-from .const import CONF_AIS_EXPIRY
+from .const import CONF_AIS_EXPIRY, CONF_AIS_TRACKERS, DEFAULT_AIS_TRACKERS
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -290,10 +290,17 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
                 return self.async_create_entry(title="", data=None)
 
         gateway_type = _resolve_gateway_type(current_data)
+        # Suggested values do not change backend defaults for omitted fields.
+        schema = _build_options_schema(gateway_type).extend({
+            vol.Optional(
+                CONF_AIS_TRACKERS,
+                default=current_data.get(CONF_AIS_TRACKERS, DEFAULT_AIS_TRACKERS),
+            ): bool,
+        })
         return self.async_show_form(
             step_id="init",
             data_schema=self.add_suggested_values_to_schema(
-                _build_options_schema(gateway_type),
+                schema,
                 current_data,
             ),
             errors=errors

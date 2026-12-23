@@ -1,4 +1,6 @@
 """Tests for the NMEA2000 config flow."""
+from unittest.mock import AsyncMock, patch
+
 import pytest
 from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -14,6 +16,7 @@ from custom_components.nmea2000.const import (
     CONF_PORT,
     CONF_PGN_INCLUDE,
     CONF_PGN_EXCLUDE,
+    CONF_AIS_TRACKERS,
 )
 from custom_components.nmea2000.config_flow import (
     CONF_GATEWAY_TYPE,
@@ -109,6 +112,13 @@ async def test_can_schema_defaults():
     assert result[CONF_CAN_INTERFACE] == "slcan"
     assert result[CONF_CAN_CHANNEL] == "/dev/ttyUSB0"
     assert result[CONF_CAN_BITRATE] == 250000
+
+
+@pytest.mark.parametrize("gateway_type", list(GatewayType))
+async def test_new_gateway_ais_default_and_explicit_opt_out(gateway_type):
+    schema = _build_options_schema(gateway_type)
+    assert schema({})[CONF_AIS_TRACKERS] is True
+    assert schema({CONF_AIS_TRACKERS: False})[CONF_AIS_TRACKERS] is False
 
 
 @pytest.mark.parametrize("options_flow", [False, True])
@@ -303,6 +313,34 @@ async def test_both_pgn_include_and_exclude_rejected(hass):
 
 
 # --- Options flow tests ---
+
+@pytest.mark.parametrize(("stored", "submitted", "expected"), [
+    (None, None, True),
+    (True, None, True),
+    (False, None, False),
+    (True, False, False),
+    (False, True, True),
+])
+async def test_options_preserve_or_override_ais_choice(hass, stored, submitted, expected):
+    entry = MockConfigEntry(
+        domain=DOMAIN, version=2,
+        data={"name": "AIS", CONF_GATEWAY_TYPE: "waveshare"} | (
+            {} if stored is None else {CONF_AIS_TRACKERS: stored}
+        ),
+    )
+    entry.add_to_hass(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    marker = next(key for key in result["data_schema"].schema if key == CONF_AIS_TRACKERS)
+    assert (marker.description or {}).get("suggested_value", marker.default()) is (
+        True if stored is None else stored
+    )
+    values = {} if submitted is None else {CONF_AIS_TRACKERS: submitted}
+    with patch.object(hass.config_entries, "async_reload", new_callable=AsyncMock) as reload:
+        result = await hass.config_entries.options.async_configure(result["flow_id"], values)
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert entry.data[CONF_AIS_TRACKERS] is expected
+    reload.assert_awaited_once_with(entry.entry_id)
+
 
 async def test_options_flow_shows_form(hass):
     """Test that the options flow shows a form for existing entry."""

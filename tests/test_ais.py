@@ -56,7 +56,6 @@ async def hub(hass):
         data={
             "name": "AIS network", "gateway_type": "waveshare",
             "serial_port": "/dev/ttyUSB0", "exclude_AIS": True,
-            CONF_AIS_TRACKERS: True,
         },
     )
     entry.add_to_hass(hass)
@@ -345,22 +344,29 @@ async def test_checkpoint_not_postponed_by_continuous_positions(hass, hub):
 
 
 @patch("custom_components.nmea2000.hub.WaveShareNmea2000Gateway")
-async def test_hub_filters_allow_trackers_without_ais_sensors(gateway, hass):
+@pytest.mark.parametrize("setting", [None, True, False])
+async def test_hub_filters_allow_trackers_without_ais_sensors(gateway, hass, setting):
     gateway.return_value.close = AsyncMock()
     entry = MockConfigEntry(domain=DOMAIN, data={
         "name": "Test", "gateway_type": "waveshare", "serial_port": "port",
-        "exclude_AIS": True, CONF_AIS_TRACKERS: True, "pgn_exclude": "129039",
+        "exclude_AIS": True, "pgn_exclude": "129039",
         "manufacturer_codes_include": ["Garmin"],
-    })
+    } | ({} if setting is None else {CONF_AIS_TRACKERS: setting}))
     hub = Hub(hass, entry)
     kwargs = gateway.call_args.kwargs
-    assert 129038 not in kwargs["exclude_pgns"]
+    assert (129038 in kwargs["exclude_pgns"]) is (setting is False)
     assert 129039 in kwargs["exclude_pgns"]
     assert kwargs["include_manufacturer_code"] == ["Garmin"]
     hub.async_add_entities = MagicMock()
-    await hub.ais.async_setup(MagicMock())
+    if setting is not False:
+        await hub.ais.async_setup(MagicMock())
+        assert not hub.ais.targets
+    else:
+        assert hub.ais is None
     await hub.receive_callback(report())
-    assert MMSI in hub.ais.targets and not hub.sensors
+    if setting is not False:
+        assert MMSI in hub.ais.targets
+    assert not hub.sensors
     hub.async_add_entities.assert_not_called()
     await hub.stop(None)
     entry2 = MockConfigEntry(domain=DOMAIN, data={
