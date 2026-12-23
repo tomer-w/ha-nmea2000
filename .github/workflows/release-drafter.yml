@@ -7,6 +7,7 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    # Change versions here, then publish the refreshed draft; UI tag edits bypass preparation.
     inputs:
       version:
         description: "Optional YYYY.M.PATCH for an intentional month/year change"
@@ -23,6 +24,7 @@ jobs:
       group: ready-release-draft
       cancel-in-progress: false
     permissions:
+      # Main must permit this token's version-only push; it will not trigger push workflows.
       contents: write
       pull-requests: read
     runs-on: ubuntu-latest
@@ -54,6 +56,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Prepare version commit and refresh its pinned draft
+        # Keep reviewed prose outside generated-note markers; edits inside stop refresh.
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DRAFT_NOTES: ${{ steps.notes.outputs.body }}

@@ -178,33 +178,3 @@ including their customizations; a later position recreates the same unique ID
 with registry defaults. Other entities, devices and own-ship trackers are never
 removed by AIS expiry. Treat AIS as unauthenticated, receipt-based traffic, not
 proof that a vessel is present or that a position is current.
-
-## Maintainers: publishing a release
-
-**Release Drafter** refreshes one pending release on main pushes and after a
-release is published. It chooses the next CalVer patch (for example
-`v2026.12.2` after `v2026.12.1`), prepares a version-only commit on main, and
-pins the draft to that commit. The draft includes integration PRs, direct
-commits, contributors, and published library notes for dependency changes since
-the previous integration release. Review the draft, then press **Publish**.
-HACS uses the normal source archive; no extra ZIP asset or tag rewrite is needed.
-
-For recovery, use **Actions > Release Drafter > Run workflow** on **main**.
-The optional `version` input accepts `YYYY.M.PATCH` for an intentional month or
-year change. An existing valid ahead-of-release draft version and custom title
-are retained. Never change the tag and immediately publish in GitHub's release
-editor: refresh first so the committed manifest version matches the chosen tag.
-
-Put reviewed text **outside** the generated-notes comment markers. Refresh
-preserves that text verbatim; edits inside the generated section stop the run
-rather than being overwritten. Multiple stable drafts, reused/invalid tags, or
-concurrent source/draft changes also stop with an error. Re-run after resolving
-them. The workflow never publishes a release or moves an existing tag. A user
-can bypass these checks by manually changing the release after preparation;
-GitHub provides no pre-publish hook for such edits.
-
-Repository Actions must allow `GITHUB_TOKEN` Contents write access to main
-(including any applicable branch rules). The version-only preparation commit
-uses that token, so it does not recursively trigger push workflows. Source
-changes continue through normal PR validation. A failed refresh can leave the
-version-only commit on main; re-running safely resumes draft preparation.
