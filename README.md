@@ -24,7 +24,7 @@ A Home Assistant integration that brings marine data to your smart home. Automat
 
 ## ⚓ Is your boat just swinging, or is it dragging?
 
-[Smart Anchor Alarm](https://github.com/tomer-w/anchor-alarm) puts your NMEA 2000
+[Smart Anchor Alarm](https://github.com/tomer-w/ha-anchor-alarm) puts your NMEA 2000
 GPS to work: see your boat's live position, track and swing zone on a ready-made
 **Anchor Watch** dashboard. Choose a circular or wind-shaped safe zone and get
 alerts when your boat strays. Critical alerts keep coming while the alarm is
@@ -32,7 +32,7 @@ active, with snooze when you need it — not just one notification you might mis
 
 Requires **ha-nmea2000 v2026.12.1+** and **Home Assistant 2026.12+**.
 
-[![Get Smart Anchor Alarm in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=tomer-w&repository=anchor-alarm&category=integration)
+[![Get Smart Anchor Alarm in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=tomer-w&repository=ha-anchor-alarm&category=integration)
 
 **Safety aid only:** keep a proper anchor watch and an independent backup alarm.
 
