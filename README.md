@@ -22,6 +22,36 @@ A Home Assistant integration that brings marine data to your smart home. Automat
 - **Low Resource Usage** - Optimized performance with minimal overhead
 - **Marine-focused** - Specially designed for boating enthusiasts
 
+<!-- ha-marketplace:exclude-start -->
+### ⚓ Promotion: Smart Anchor Alarm (separate Home Assistant integration)
+
+**Are you swinging or dragging?** [Smart Anchor Alarm](https://github.com/tomer-w/ha-anchor-alarm)
+puts your NMEA 2000 GPS to work. Mark where you dropped anchor, then watch your
+boat's live position, track and heatmap on the **Anchor Watch** dashboard. Choose
+a circular or wind-shaped safe zone and get alerts when your boat strays or
+loses GPS.
+
+**What if the boat next door drags?** Your AIS feed can bring nearby boats onto
+the same map, with 12-hour tracks, heatmaps and estimated swing circles. Get
+advisory warnings when a boat stays too close or a neighbour drags toward you.
+
+[![Anchor Watch demo with Demo Boat, four simulated AIS neighbours, estimated swing circles, tracks, heatmaps and the Neighbours (AIS) card](docs/images/anchor-alarm/ais-dashboard.jpg)](docs/images/anchor-alarm/ais-dashboard.jpg)
+
+*Simulated demo. Select the image for a full-size view.*
+
+Requires **Home Assistant 2026.12+** and Smart Anchor Alarm with your own-ship
+GPS tracker selected. For the AIS features, use **Smart Anchor Alarm v2026.12.4+**
+and **ha-nmea2000 v2026.12.4+**. **Create AIS target trackers** in ha-nmea2000 and
+**AIS nearby vessels** in Smart Anchor Alarm are on by default; enable them again
+if you turned them off. An AIS receiver and received vessel reports are needed.
+
+[![Open Smart Anchor Alarm in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=tomer-w&repository=ha-anchor-alarm&category=integration)
+
+**Safety aid only:** keep a proper anchor watch and an independent backup alarm.
+AIS shows only transmitting boats; estimated swing circles and warnings are not
+a collision-avoidance system.
+<!-- ha-marketplace:exclude-end -->
+
 ## 🔧 Installation
 
 ### Prerequisites
